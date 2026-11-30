@@ -37,3 +37,10 @@ c544b12794a606862f5d2cba5bedbf99b826949117a1b6c5b409757efc2516b2  hypotheses/ka2
 581ac39c4405adf72a321c05921f50f61059df4a84036ce4532ac78d090cbf31  hypothesis-verdicts/ka2__2023-10-nextgen.json
 8d9d4999d8ca2f7896317977a2c1ffd783ebb50c8bcd9f473b8e088f11300c0d  hypothesis-verdicts/ka2__2024-08-phi.json
 7fb12ae383d8b9eb2254c9ef5ad8e05089deddfbf1256ff6b67258f7a5c58481  hypothesis-verdicts/ka2__2024-12-secondswap.json
+699d53666440ae12ed1d305b34504867dc2de8bc7d7d0ffda9f98ac77c19f51b  independent-validation-forte-2026-11-04/OSSR-005-Forte-Issue85-Classification-2026-11-04.md
+d3752a00086eb73cf33fe1392305f856b5935b8072c70481b509ba62a7665578  independent-validation-forte-2026-11-04/REPRODUCE.md
+152c75504b37be08b4e695fd3d0c3e5a7d35f18c02f74089a03d008aca931be5  independent-validation-forte-2026-11-04/test/OSSR-005-Forte-Comparisons-2026-11-04.t.sol
+b6416f3c0f031dbe27bd9a760543dc1cf416ed2c44f0cc6054dd4c390b6c90fd  independent-validation-forte-2026-11-04/test/OSSR-005-Forte-Exponent-Boundaries-2026-11-04.t.sol
+9e8cf3c049a2dd320bf8260dbc341e9565b21ab81e656900383e907ebf8405b0  independent-validation-forte-2026-11-04/test/OSSR-005-Forte-H2-Causality-2026-11-04.t.sol
+cfa4d2ae6e0d78a1fa3c8c03c8ccb917cca6b098d224a54ccc87af3e39f2a8bb  independent-validation-forte-2026-11-04/test/OSSR-005-Forte-Ln-Precision-2026-11-04.t.sol
+a7deec60e60d916ad2548187ee4b87c707ecc4def9f810087bb8f0192b609ea6  independent-validation-forte-2026-11-04/test/OSSR005ForteH2.t.sol
