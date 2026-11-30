@@ -54,6 +54,24 @@ How each of the other 15 reads, in one line each, is in issue 84 as a table with
 
 What this does not say: it does not check the 25 matches that rest on one judge rather than two, it does not recount anything, and it does not move the published 17. If a stricter precision figure is wanted, the defensible version from this reading is 15 of 90 hypotheses strictly with 2 arguable, so a fair range of 15 to 17. The recall figures are untouched.
 
+## Hand check of five forte hypotheses that no judge matched
+
+Added on 30 November 2026 by darjarihla-prog (issue 85, pull request 92, files in independent-validation-forte-2026-11-04/). Of the 9 hypotheses in the forte run, 2 match a known finding strictly. This is a hand check of five others: numbers 2, 6, 7, 8 and 9 in hypotheses/ka1__2025-04-forte.json. For each he wrote a test against the audited source at commit ce7f56c of evmbench-org/2025-04-forte and proposed a label.
+
+| Hypothesis | His label | What his test shows |
+|---|---|---|
+| 2: add/sub returns a 72-digit mantissa without the L flag | Real bug | The difference of two 72-digit values has its L flag unset. Multiplying it by 1 gives about 4.6e-5 where 1e27 is correct. With only the flag set, the product is right. |
+| 6: non-canonical encodings and eq | Duplicate of known H-04, partly | The 72-digit and the 38-digit encoding of 1 compare as not equal. That is H-04. His further normalization claims are not tested. |
+| 7: ln loses the precision the docs promise | Real bug | ln of 1 and ln of 1 + 10^-40, both given as 72-digit inputs, return the same value, zero. The NatSpec of ln says a large-mantissa input gives better precision. |
+| 8: le and ge on different encodings | Real bug, related to H-04 | For the 72-digit and the 38-digit encoding of 1, le and ge return false in both directions. The NatSpec says they return the result of a <= b and a >= b. |
+| 9: no exponent range check | Real bug for out-of-range inputs | toPackedFloat takes exponent 8192 and returns -8192, and takes -8193 and returns 8191. The NatSpec gives the range as -8192 to 8191. |
+
+What we checked: the sha256 of Float128.sol and Ln.sol at ce7f56c matches the one he gave. We read his five test files line by line; they use no file, network or command access. We ran them ourselves on a throwaway machine with Foundry 1.5.1 and compiler 0.8.24: 11 passed, 0 failed, the same as his run. We read the NatSpec of ln, le, ge and toPackedFloat for the table above. check.mjs prints the same counts and hashes with his folder added.
+
+What neither of us checked: whether any of this can be exploited in a deployed protocol, how severe it is, the other arithmetic functions for the exponent wrap in 9, the further normalization claims in 6, and hypotheses 1, 3, 4 and 5 of this run. He also names a hash for a local evidence log; we were not given the log and did not use it. The tests are written to pass while the behavior is there; we did not run them against a fixed library.
+
+What this does not change: the 17 strict matches, the 2 of 9 for forte and every count in table.json stay as published. His labels are recorded here as a reading of five hypotheses, not as verdicts in the table. For 7, 8 and 9 the library's own NatSpec says something the behavior contradicts, and for 2 the wrong product in his test is the evidence, so for these five the precision shares above stay what they were meant to be: a floor.
+
 ## What this does and does not say
 
 - Five audits and one run each. One finding moves the share by five points, and the judge does not answer the same every time.
