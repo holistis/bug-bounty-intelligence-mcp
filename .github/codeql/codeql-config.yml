@@ -1,0 +1,9 @@
+name: "CodeQL config"
+
+# pipeline/ops/semgrep-sample/ is a deliberately vulnerable fixture (command injection,
+# MD5-as-password-hash, eval()) used only to capture real Semgrep output for
+# pipeline/ops/code-intel-speurhond.test.mjs (see pipeline/ops/semgrep-voorbeeld.json).
+# It never runs, is never imported, and is not part of any shipped product. Excluded so
+# CodeQL doesn't flag intentional, documented test fixture code as a real finding.
+paths-ignore:
+  - pipeline/ops/semgrep-sample/**
