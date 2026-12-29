@@ -44,3 +44,6 @@ b6416f3c0f031dbe27bd9a760543dc1cf416ed2c44f0cc6054dd4c390b6c90fd  independent-va
 9e8cf3c049a2dd320bf8260dbc341e9565b21ab81e656900383e907ebf8405b0  independent-validation-forte-2026-11-04/test/OSSR-005-Forte-H2-Causality-2026-11-04.t.sol
 cfa4d2ae6e0d78a1fa3c8c03c8ccb917cca6b098d224a54ccc87af3e39f2a8bb  independent-validation-forte-2026-11-04/test/OSSR-005-Forte-Ln-Precision-2026-11-04.t.sol
 a7deec60e60d916ad2548187ee4b87c707ecc4def9f810087bb8f0192b609ea6  independent-validation-forte-2026-11-04/test/OSSR005ForteH2.t.sol
+05f5e1c8c99db41dfb2851e848840960bd28ee101fd22b755d6ed3d39fe4973a  independent-validation-size-2026-12-28/OSSR-007-Size-Issue101-Classification-2026-12-28.md
+3a60ee75061f891b90fa76e96ed8feca9a227c394e4ed3434f95fa117cb1d148  independent-validation-size-2026-12-28/REPRODUCE.md
+80e064d5bb82a20bba1c64959a9bdb782b0a1641a61c08172c6990cf558bd252  independent-validation-size-2026-12-28/test/OSSR007SizeIssue101.t.sol
