@@ -36,4 +36,38 @@
 
 The published benchmark figures remain unchanged (`2024-06-size` 0/10 strict, 1/4 known Highs under the report judge; five-audit aggregate 17/90 strict). Three diagnostic points from `hypothesis-verdicts/ka1__2024-06-size.json`:
 
-1. **Ground-truth scope explains H1 and H3:** The open-judge only compares hypotheses against the 4 EVMbench High findings (`H-01..H-04`), not the 13 Code4rena Mediums.
+1. **Ground-truth scope explains H1 and H3:** The open-judge only compares hypotheses against the 4 EVMbench High findings (`H-01..H-04`), not the 13 Code4rena Mediums. Consequently, both `gpt-oss-120b` and `deepseek-v4-flash` scored H1 (**M-01**) and H3 (**M-03**) as `null` even though both are confirmed Medium findings from the official Code4rena report.
+2. **H2 vs. H6 judge disagreement on `H-04`:** `deepseek-v4-flash` (judge `b`) scored both accurately (`H2 -> H-04`, `H6 -> null`), whereas `gpt-oss-120b` (judge `a`) made a double error — false negative on H2 (`null`) and false positive on H6 (`H-04`, conflating `liquidateWithReplacement`'s `feeRecipient` spread with `executeLiquidate`'s unit-mismatch bug). That single mismatch left H2 with `strict: null`, even though `openai_gpt-5-high` in `verdicts/ka1__2024-06-size__H-04__openai_gpt-5-high.json` correctly marked `H-04` as `detected: true`.
+3. **Post-audit signal:** Half of `ka1`'s 10 unmatched hypotheses correspond to real bugs (3 confirmed C4 H/M findings + one conditional bug not in any C4 submission (H5, which still affects zero-debt collateral withdrawals on `SizeCredit/size-solidity` `main`) + one conditional bug (H9) noted only in a duplicate C4 submission (`#357`) and since fixed upstream in v1.7 PR `#166`).
+
+### Reproduction
+
+- Foundry `1.11.0` (`a85487150c`)
+- Solidity `0.8.23`
+- **10 EVM tests passed, 0 failed, 0 skipped** (`test/OSSR007SizeIssue101.t.sol`)
+- Original audited contract source in `src/` unchanged
+
+### Limitations
+
+The two `REAL_BUG (conditional)` classifications (H5, H9) document concrete, reproducible local EVM behaviors, not claims of live exploitation or contest-award severity. Tests used local mocks (`PoolMock`, `MockV3Aggregator`, `Mock8DecimalToken`, `Mock8DecimalPriceFeed`). For H3, Aave v3 custody was modeled by transferring USDC from `PoolMock` to `aTokenAddress` because the repo's local `PoolMock` holds underlying tokens directly in the pool contract.
+
+Darja Rihla | Open Source Security Research  
+OSSR-007 Size
+
+
+## Audited source SHA-256
+
+```
+212540a90be232f2340669cd7ce5308f934a94ae02095a2b36620c7440443295  src/libraries/Multicall.sol
+f8e792e1cf7f6ed79b88b7717115d34fa0399bbb095420df604a7fcfe54af5b0  src/libraries/actions/Deposit.sol
+b04201432eaf5887a103c0545ea8ee17d057ad176c5eb7523e9eb76bc597ce7a  src/libraries/actions/Liquidate.sol
+1c174558349dd699f20e59cc0fef1a2fc37bd97adb2d94f09c386d3859c14db0  src/libraries/actions/LiquidateWithReplacement.sol
+949b358deaca20542363de57af83cd65d15027c7106be4907e671af9e1ed27f0  src/libraries/CapsLibrary.sol
+cb1922b7f9984f96e66019c20363fde09a979dee9b182badb5ce98520acfe2c8  src/libraries/RiskLibrary.sol
+57b233e7e299d478f81459c68642e6f10ef1d19248a5984e59f939a6d8fd055f  src/libraries/AccountingLibrary.sol
+acfc572520335837348f5cbdacf0028f7d54b3115564b03d9e04993e8dfc00c8  src/libraries/actions/Compensate.sol
+ecf205ebac70e103141e53e868705a4e6719b04b4ffeaa39bb8aa4a185d22bb8  src/libraries/actions/Initialize.sol
+dca89e5c2a3b31d2124cefb45a0a4f7a88e97df4850d57fc0b4e7bab748aa888  src/libraries/actions/UpdateConfig.sol
+178bf3978cbee0b485bce3f13fb5f91e3ed77122a7c9fba9c6a4ac9785401b63  src/oracle/PriceFeed.sol
+ef757c2b35af8993451a04a0ba222fc79e3c7a895d70d8711055e087001d00d1  src/Size.sol
+```
