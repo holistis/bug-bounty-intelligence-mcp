@@ -143,7 +143,7 @@ Submit a public GitHub repo containing Solidity smart contracts. Receive a repor
 |------|-------------|------|
 | `scan_contract` | Submit repo for security analysis | $5 USDC |
 | `get_scan_report` | Poll status and get report URL | Free |
-| `list_vulnerability_patterns` | Show acceptance rates from exact-reconciled Sherlock contests | Free |
+| `list_vulnerability_patterns` | Show acceptance rates from exact-reconciled Sherlock and Code4rena contests | Free |
 
 ## Quick start (Claude Desktop / Claude Code)
 
@@ -187,14 +187,24 @@ The wallet address can change. Always use the address in the payment requirement
 ```
 > list_vulnerability_patterns({ protocol_type: "LENDING" })
 
-Vulnerability patterns for LENDING protocols (from Sherlock audit findings, exact-reconciled contests only):
+Vulnerability patterns for LENDING protocols (from Sherlock and Code4rena audit findings, exact-reconciled contests only):
 
-oracle-manipulation      36% accepted (131 cases)
-liquidation              29% accepted (14 cases)
-staleness                49% accepted (174 cases)
-rounding                 40% accepted (63 cases)
-flash-loan               46% accepted (13 cases)
-access-control           47% accepted (74 cases)
+oracle-manipulation      53% accepted (949 cases)
+  Example: iglyx - TokenHandler's _redeemMoneyMarketIfRequired can fail valid withdrawal requests
+liquidation              66% accepted (877 cases)
+  Example: w42d3n - The protocol is not protected against Signature malleability
+staleness                51% accepted (1315 cases)
+  Example: w42d3n - The protocol is not protected against Signature malleability
+rounding                 39% accepted (532 cases)
+  Example: usmannk - Borrowers may steal funds from lenders
+flash-loan               66% accepted (193 cases)
+  Example: duc - Borrower can reduce the interest of shortly loans
+access-control           42% accepted (846 cases)
+  Example: Go-langer - Init function left open for anyone to call and initialize the protocol.
+idor                     26% accepted (35 cases)
+  Example: 0Kage - A borrower with multiple loans of which one is liquidated can withdraw much more than his sh
+
+Run scan_contract to check your contracts against these patterns.
 
 > scan_contract({ repo_url: "https://github.com/myprotocol/contracts", protocol_type: "LENDING" })
 
