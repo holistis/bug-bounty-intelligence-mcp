@@ -7,7 +7,7 @@ Everything here belongs to [PREREGISTRATION-v3-2026-10-24.md](../PREREGISTRATION
 - ontwikkelset.json, verklaring.json, contests-overzicht.json: the development set with its details, the statement with the hashes (the sealed set is only given as a count and a hash), and the overview of all candidate contests.
 - judge.mjs and judge.test.mjs: the two judges, the prompt and the scoring, with tests. kalibreer.mjs and kalibratie.json: the check of the instrument.
 - scorekaart.jsonl, kandidaten.json, kies-rechters.mjs: the scorecard of the judges. See "Qadi" below.
-- hertel-oudere-mappen.mjs: recounts the three older folders whose raw files keep a verdict per hypothesis, from data already in this repository, no new judge calls. See "Qadi" below.
+- hertel-oudere-mappen.mjs: recounts the older folders with voided answers, from res-*.json or, for evmbench and lab-sealed, from the judge/ files, from data already in this repository, no new judge calls. See "Qadi" below.
 - draai-basis.sh: how the baseline is run on the server. testkopie-v2.1: the test copy of the scan and its scope module.
 
 ## Qadi, the judges
