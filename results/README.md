@@ -65,7 +65,17 @@ A command of ours now gives its own range for three of the five, computed from t
 | 2026-10-24-dev-set-2 | 150 | 41 | 12 | 15 |
 | 2026-10-25-v31 | 120 | 1 | 9 | 9 |
 
-2026-10-26-evmbench and 2026-10-31-lab-sealed keep only totals per audit in their raw files, not a judge verdict per hypothesis, so this command cannot recount them; open check 1 for those two stays open.
+2026-10-26-evmbench and 2026-10-31-lab-sealed keep only totals per audit in their raw files, not a judge verdict per hypothesis. Their judge/ files do keep both judges' answers per hypothesis, with the field `ongeldig` on a voided answer, so the same command now also reads those and applies the same rule. "Strict known" counts, per audit, the distinct known findings with a strict hit, as "strict all" in the check.mjs of those folders does; "strict hypotheses" counts the hypotheses with a strict hit:
+
+| Folder and run | Hypotheses | Voided | Strict known, lower to upper | Strict hypotheses, lower to upper |
+|---|---|---|---|---|
+| 2026-10-26-evmbench | 1537 | 3 | 29 to 30 | 45 to 47 |
+| 2026-10-31-lab-sealed, lab-1 | 282 | 0 | 12 to 12 | 18 to 18 |
+| 2026-10-31-lab-sealed, lab-2 | 324 | 6 | 16 to 16 | 25 to 25 |
+
+The lower bounds equal the published figures. For evmbench the range is the same as Tom Smart's ("strict all 29 to 30, strict hypotheses 45 to 47"). For lab-sealed the range does not move, which agrees with his "lab unchanged". In lab-sealed all 6 voided answers are unreadable answers of one judge, and the other judge named no known finding, so none of them can become strict under this rule. lab-sealed has no list of known finding ids in the folder, so there a match counts when it has the form H-1 or M-1, as in its own check.mjs.
+
+The same rule, applied per run to the res-*.json files of the three older folders, gives: h1 strict known 1 to 2 and strict hypotheses 1 to 2 of 39; A strict known 7 to 7 and strict hypotheses 11 to 14 of 88; G strict known 5 to 5 and strict hypotheses 6 to 8 of 90; V31cap strict known 8 to 8 and strict hypotheses 9 to 9 of 120. These are the figures Tom Smart gave. Run H differs: this rule gives strict known 4 to 5 and strict hypotheses 6 to 7 of 60, while he gave 4 to 10 and 6 to 24. In run H, 17 hypotheses have both answers voided (15 on layeredge, where all 30 answers were voided, and 2 on peapods-finance). If those 17 were also counted as possibly strict, the upper bound for strict hypotheses would be 7 + 17 = 24, his figure. This command does not do that, because two voided answers are not rescued. His upper bound of 10 for strict known is not reproduced by this rule either. So his figures for run H are not reproduced here, and open check 1 stays open on that point.
 
 One sentence of ours depends on this. The README of 2026-10-24-dev-set-2 says the judges agreed on 97 percent (G) and 98 percent (H) of the hypotheses. Our own judge log of run H lists the contest layeredge with 15 hypotheses, strict 0, loose 0 and agreement 100 percent. Fifteen hypotheses with two judges each is 30 answers, which is the number Tom Smart reports as voided. If that holds, the 100 percent there is two voided answers agreeing with each other, and the 98 percent is too high. The README of that folder is sealed by its hash list, so the correction is here and in ERRATA.md.
 
@@ -73,5 +83,5 @@ One sentence of ours depends on this. The README of 2026-10-24-dev-set-2 says th
 
 These checks are not done yet. If you do one, say so in issue 41. Your name goes into the README of the folder you checked, and your commits keep your authorship.
 
-1. The five older folders with voided answers (table above): three now have our own mechanical range (`node bench/hertel-oudere-mappen.mjs`, table above), which does not reproduce Tom Smart's numbers by his method. Open for all five: a command that reproduces Tom Smart's own numbers. Open for evmbench and lab-sealed: any range at all, since their raw files keep only totals per audit.
+1. The five older folders with voided answers (table above): three now have our own mechanical range (`node bench/hertel-oudere-mappen.mjs`, table above), which does not reproduce Tom Smart's numbers by his method. Open for all five: a command that reproduces Tom Smart's own numbers. For evmbench and lab-sealed, `node bench/hertel-oudere-mappen.mjs` now gives a mechanical range from their judge/ files (table above); it matches Tom Smart's evmbench range and leaves lab-sealed unchanged.
 2. The judges' verdicts read by a person: do they name the right finding? The 17 strict matches of 2026-11-02-shop-setup-five-audits have been read by hand (15 the same bug, 2 arguable, see its README). The 25 matches that rest on one judge, and every other folder, have not.
