@@ -72,6 +72,10 @@ What neither of us checked: whether any of this can be exploited in a deployed p
 
 What this does not change: the 17 strict matches, the 2 of 9 for forte and every count in table.json stay as published. His labels are recorded here as a reading of five hypotheses, not as verdicts in the table. For 7, 8 and 9 the library's own NatSpec says something the behavior contradicts, and for 2 the wrong product in his test is the evidence, so for these five the precision shares above stay what they were meant to be: a floor.
 
+## Tests for the ten size hypotheses
+
+Added on 30 December 2026 by darjarihla-prog (issue 101, pull request 134, files in independent-validation-size-2026-12-28/). The size run has 10 hypotheses, and 0 match a known finding strictly. They wrote a test for each and proposed a label. On our machine the 10 tests pass and the 12 source checksums match at commit 4c61f1a. The labels are theirs, and the published score does not change.
+
 ## What this does and does not say
 
 - Five audits and one run each. One finding moves the share by five points, and the judge does not answer the same every time.
