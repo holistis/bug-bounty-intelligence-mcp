@@ -16,11 +16,19 @@ await client.connect(transport)
 try {
   const { tools } = await client.listTools()
   const names = tools.map((t) => t.name).sort()
-  assert.deepEqual(names, ['get_scan_report', 'list_vulnerability_patterns', 'scan_contract'], 'de server biedt precies deze drie tools aan')
+  assert.deepEqual(names, ['get_scan_report', 'list_vulnerability_patterns', 'precheck_contract', 'scan_contract'], 'de server biedt precies deze vier tools aan')
+
+  const scanTool = tools.find((t) => t.name === 'scan_contract')
+  assert.deepEqual(scanTool.inputSchema.properties.tier.enum, ['quick', 'full', 'deep-1k', 'deep-3k', 'deep-6k'], 'scan_contract biedt alle vijf scan-tiers aan')
 
   const r = await client.callTool({ name: 'list_vulnerability_patterns', arguments: { protocol_type: 'LENDING' } })
   const text = r.content[0].text
   assert.match(text, /accepted \(\d+ cases\)/, 'het antwoord bevat echte, geen placeholder-cijfers')
+
+  const rDeriv = await client.callTool({ name: 'list_vulnerability_patterns', arguments: { protocol_type: 'DERIVATIVES' } })
+  const rGen   = await client.callTool({ name: 'list_vulnerability_patterns', arguments: { protocol_type: 'GENERAL' } })
+  assert.ok(rDeriv.content[0].text.includes('liquidation'), 'DERIVATIVES bevat liquidation als eigen patroon')
+  assert.notEqual(rDeriv.content[0].text, rGen.content[0].text, 'DERIVATIVES mag niet stilzwijgend terugvallen op GENERAL')
 
   // Interne consistentie: elk patroon in het gepubliceerde vulnerability-acceptance-rates.json
   // moet op zichzelf kloppen (de les van 12 nov 2026: een getal dat niet eens intern klopt,

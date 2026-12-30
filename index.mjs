@@ -3,11 +3,12 @@
  * Bug Bounty Intelligence — MCP Server
  *
  * Tools:
- *   scan_contract(repo_url, protocol_type?)  → submit for analysis, returns job_id
- *   get_scan_report(job_id)                  → poll status + get report URL
- *   list_vulnerability_patterns(protocol?)   → show historical patterns from 27K findings
+ *   precheck_contract(repo_url)                     → FREE scope & coverage estimate before paying
+ *   scan_contract(repo_url, protocol_type?, tier?)  → submit for analysis (quick $1 / full $5 / deep $25-$140), returns job_id
+ *   get_scan_report(job_id)                         → poll status + get report URL
+ *   list_vulnerability_patterns(protocol?)          → show historical patterns from 9,200 exact-reconciled findings
  *
- * Payment: $5 USDC on Base (eip155:8453) via x402, over the x402 MCP transport.
+ * Payment: USDC on Base (eip155:8453) via x402, over the x402 MCP transport.
  * scan_contract without a payment returns an error result with the payment requirements; the client
  * signs them and calls again with the signed payment in _meta["x402/payment"].
  *
@@ -21,6 +22,14 @@ import {
   ListToolsRequestSchema,
 } from '@modelcontextprotocol/sdk/types.js'
 const API_URL = 'https://x402.tokenizen.nl'
+
+const SCAN_TIERS = {
+  quick:     { path: '/api/bug-intel-quick',   price: '$1 USDC',   summary: '15 highest-confidence hypotheses (fits the default $1 x402 client limit)' },
+  full:      { path: '/api/bug-intel',         price: '$5 USDC',   summary: '30 hypotheses (15 high-confidence + 15 lower-confidence)' },
+  'deep-1k': { path: '/api/bug-intel-deep-1k', price: '$25 USDC',  summary: 'multi-round deep scan, up to 1,000 in-scope Solidity lines' },
+  'deep-3k': { path: '/api/bug-intel-deep-3k', price: '$70 USDC',  summary: 'multi-round deep scan, up to 3,000 in-scope Solidity lines' },
+  'deep-6k': { path: '/api/bug-intel-deep-6k', price: '$140 USDC', summary: 'multi-round deep scan, up to 6,000 in-scope Solidity lines' },
+}
 
 // Embedded pattern library — Sherlock + Code4rena audit-competition findings, updated 2026-11-12.
 // Methodology: only contests where the judging repo's own result structure could be exactly
@@ -108,12 +117,13 @@ function settlementFromHeaders(headers) {
 
 function ilmPatterns(protocolType) {
   const TYPE = {
-    DEX:        ['oracle-manipulation','mev-slippage','rounding','flash-loan','fee-miscalculation','reentrancy'],
-    LENDING:    ['oracle-manipulation','liquidation','staleness','rounding','flash-loan','access-control','idor'],
-    BRIDGE:     ['access-control','reentrancy','overflow','dos-griefing'],
-    GOVERNANCE: ['access-control','dos-griefing','trusted-actor'],
-    STAKING:    ['rounding','fee-miscalculation','access-control','overflow','staleness'],
-    GENERAL:    ['oracle-manipulation','rounding','access-control','fee-miscalculation','reentrancy','flash-loan','idor'],
+    DEX:         ['oracle-manipulation','mev-slippage','rounding','flash-loan','fee-miscalculation','reentrancy'],
+    LENDING:     ['oracle-manipulation','liquidation','staleness','rounding','flash-loan','access-control','idor'],
+    BRIDGE:      ['access-control','reentrancy','overflow','dos-griefing'],
+    GOVERNANCE:  ['access-control','dos-griefing','trusted-actor'],
+    STAKING:     ['rounding','fee-miscalculation','access-control','overflow','staleness'],
+    DERIVATIVES: ['oracle-manipulation','liquidation','mev-slippage','fee-miscalculation','rounding','staleness','flash-loan'],
+    GENERAL:     ['oracle-manipulation','rounding','access-control','fee-miscalculation','reentrancy','flash-loan','idor'],
   }
   const keys = TYPE[protocolType?.toUpperCase()] ?? TYPE.GENERAL
   return keys.filter(k => PATTERN_LIBRARY[k]).map(k => ({
@@ -122,6 +132,37 @@ function ilmPatterns(protocolType) {
     total_cases:     PATTERN_LIBRARY[k].total,
     example:         (PATTERN_LIBRARY[k].examples_accepted ?? [])[0]?.slice(0, 120),
   }))
+}
+
+function formatPrecheck(json) {
+  const lines = [
+    `Precheck for ${json.repo ?? 'repository'}:`,
+    `Solidity files found: ${json.solidityFiles ?? 0}`,
+    `In-scope files: ${json.inScopeFiles ?? 0} (${json.inScopeKb ?? 0} KB)`,
+  ]
+  if (json.skipped && typeof json.skipped === 'object') {
+    const parts = Object.entries(json.skipped).filter(([, n]) => n > 0).map(([k, n]) => `${k}: ${n}`)
+    if (parts.length) lines.push(`Skipped: ${parts.join(', ')}`)
+  }
+  if (json.submodules && typeof json.submodules === 'object') {
+    lines.push(`Submodules: ${json.submodules.declared ?? 0} declared, ${json.submodules.fetchable ?? 0} fetchable`)
+  }
+  if (json.estimate && typeof json.estimate === 'object') {
+    lines.push(`Estimated coverage (quick/full scan): ${json.estimate.coveragePct ?? 0}% (${json.estimate.readKb ?? 0} KB read)`)
+    if (json.estimate.note) lines.push(`Note: ${json.estimate.note}`)
+  }
+  lines.push('')
+  if ((json.inScopeFiles ?? 0) === 0) {
+    lines.push('No in-scope Solidity files were detected. Do not submit a paid scan for this repository.')
+  } else {
+    lines.push(
+      'Ready to scan with scan_contract:',
+      '  - tier: "quick"   ($1 USDC)  — 15 highest-confidence hypotheses; fits default $1 x402 client limits',
+      '  - tier: "full"    ($5 USDC)  — 30 hypotheses (default)',
+      '  - tier: "deep-1k" ($25 USDC) / "deep-3k" ($70 USDC) / "deep-6k" ($140 USDC) — multi-round deep scan by in-scope line count',
+    )
+  }
+  return lines.join('\n')
 }
 
 // ── MCP server ────────────────────────────────────────────────────────────────
@@ -134,13 +175,31 @@ const server = new Server(
 server.setRequestHandler(ListToolsRequestSchema, async () => ({
   tools: [
     {
+      name: 'precheck_contract',
+      description: [
+        'FREE precheck before paying for a scan (no payment required; rate-limited to 8 requests per minute per IP).',
+        'Checks whether a public GitHub repository exists, how many Solidity files count as the project\'s own logic (tests, mocks, scripts, interfaces and vendored dependencies are excluded), and roughly how much of that code the scan will read.',
+        'Call this before scan_contract so you do not pay for a repository with no in-scope Solidity, and to pick the right scan tier.',
+      ].join(' '),
+      inputSchema: {
+        type: 'object',
+        properties: {
+          repo_url: {
+            type: 'string',
+            description: 'Public GitHub repository as owner/repo or https://github.com/owner/repo',
+          },
+        },
+        required: ['repo_url'],
+      },
+    },
+    {
       name: 'scan_contract',
       description: [
         'Submit a public GitHub repository for an automated Solidity analysis. The result is a list of AI-generated hypotheses to review by hand. It is not an audit and not a list of confirmed bugs.',
-        'The scan reads the files most likely to move funds first, in at most six parts. Tests, mocks, scripts, interfaces and vendored dependencies are left out. The report states what share of the in-scope code was actually read, and a report can say that no hypotheses came out of the part that was read.',
-        'Check the repository first, for free: GET https://x402.tokenizen.nl/api/bug-intel/precheck?repo=owner/name says whether the scan counts any Solidity in it and roughly how much of it will be read.',
+        'The scan reads the files most likely to move funds first, in at most six parts (or across multiple rounds in the deep tiers). Tests, mocks, scripts, interfaces and vendored dependencies are left out. The report states what share of the in-scope code was actually read, and a report can say that no hypotheses came out of the part that was read.',
+        'Check the repository first, for free, with precheck_contract (or GET https://x402.tokenizen.nl/api/bug-intel/precheck?repo=owner/name).',
         'How often the scan finds known issues on closed audit contests, including the misses, is published in the README of the repository (github.com/holistis/bug-bounty-intelligence-mcp). The prompt uses acceptance-rate hints from the 9,200 findings that could be exact-reconciled against contest outcomes, see METHODOLOGY.md.',
-        'Cost: $5 USDC on Base (eip155:8453) via x402. Reports usually arrive within the hour. If the scan fails or the report does not help, write to info@holistischadviseur.nl for a new attempt or a refund, see the terms.',
+        'Tiers (USDC on Base, eip155:8453, via x402): "quick" ($1 USDC, top 15 hypotheses — works with default x402 clients that cap payments at $1), "full" ($5 USDC, default, 30 hypotheses), "deep-1k" ($25 USDC, up to 1,000 lines), "deep-3k" ($70 USDC, up to 3,000 lines), "deep-6k" ($140 USDC, up to 6,000 lines). Reports usually arrive within the hour (quick scans often within a minute or two). If the scan fails or the report does not help, write to info@holistischadviseur.nl for a new attempt or a refund, see the terms.',
         'Returns a job_id. Use get_scan_report to poll for results.',
         'Payment uses the x402 MCP transport. A call without a payment returns an error result that carries the payment requirements as structured content and as JSON in the first text item. Sign them with an x402 client and call scan_contract again with the signed payment in _meta["x402/payment"]. Do not send USDC to the address by hand: this tool cannot attach a manual transfer to a scan.',
       ].join(' '),
@@ -155,6 +214,11 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
             type: 'string',
             enum: ['DEX', 'LENDING', 'BRIDGE', 'GOVERNANCE', 'STAKING', 'DERIVATIVES', 'GENERAL'],
             description: 'Protocol category for targeted analysis (optional, default GENERAL)',
+          },
+          tier: {
+            type: 'string',
+            enum: ['quick', 'full', 'deep-1k', 'deep-3k', 'deep-6k'],
+            description: 'Scan tier (optional, default "full"). Use "quick" ($1 USDC) for default x402 clients capped at $1, "full" ($5 USDC) for 30 hypotheses, or "deep-1k" ($25) / "deep-3k" ($70) / "deep-6k" ($140) for the multi-round deep scan.',
           },
         },
         required: ['repo_url'],
@@ -190,7 +254,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
           protocol_type: {
             type: 'string',
             enum: ['DEX', 'LENDING', 'BRIDGE', 'GOVERNANCE', 'STAKING', 'DERIVATIVES', 'GENERAL'],
-            description: 'Protocol type to filter patterns (default GENERAL)',
+            description: 'Filter patterns by protocol type (optional, default GENERAL)',
           },
         },
       },
@@ -201,18 +265,70 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
 server.setRequestHandler(CallToolRequestSchema, async (req) => {
   const { name, arguments: args } = req.params
 
+  // ── precheck_contract ──────────────────────────────────────────────────────
+  if (name === 'precheck_contract') {
+    const { repo_url } = args ?? {}
+    if (typeof repo_url !== 'string' || !repo_url.trim()) {
+      return { content: [{ type: 'text', text: 'Error: repo_url is required (owner/repo or https://github.com/owner/repo)' }], isError: true }
+    }
+
+    const { status, ok, json } = await callApi(`/api/bug-intel/precheck?repo=${encodeURIComponent(repo_url.trim())}`)
+
+    if (status === 400) {
+      return {
+        content: [{ type: 'text', text: `Invalid repository: ${json?.message ?? json?.error ?? 'Use owner/repo or a github.com URL.'}` }],
+        isError: true,
+      }
+    }
+
+    if (status === 429) {
+      return {
+        content: [{ type: 'text', text: 'Precheck rate limit reached (8 requests per minute per IP). Wait a moment and try again.' }],
+        isError: true,
+      }
+    }
+
+    if (!ok) {
+      return {
+        content: [{ type: 'text', text: `Precheck failed (${status === 0 ? 'network error' : `HTTP ${status}`}): ${json?.error ?? JSON.stringify(json).slice(0, 300)}` }],
+        isError: true,
+      }
+    }
+
+    if (json?.ok === true) {
+      return { content: [{ type: 'text', text: formatPrecheck(json) }] }
+    }
+
+    if (json?.ok === null) {
+      return {
+        content: [{ type: 'text', text: `Precheck is temporarily unavailable (${json.message ?? json.reason ?? 'unknown reason'}). Nothing is blocked; you can retry shortly or proceed with scan_contract.` }],
+      }
+    }
+
+    return {
+      content: [{ type: 'text', text: `Precheck could not inspect ${repo_url.trim()}: ${json?.message ?? json?.reason ?? 'repository not found or not public.'}` }],
+      isError: true,
+    }
+  }
+
   // ── scan_contract ──────────────────────────────────────────────────────────
   if (name === 'scan_contract') {
-    const { repo_url, protocol_type = 'GENERAL' } = args ?? {}
+    const { repo_url, protocol_type = 'GENERAL', tier = 'full' } = args ?? {}
     if (!repo_url) {
       return { content: [{ type: 'text', text: 'Error: repo_url is required' }], isError: true }
     }
+
+    if (typeof tier !== 'string' || !Object.hasOwn(SCAN_TIERS, tier)) {
+      const valid = Object.keys(SCAN_TIERS).join(', ')
+      return { content: [{ type: 'text', text: `Error: invalid tier "${String(tier)}". Valid tiers: ${valid}.` }], isError: true }
+    }
+    const tierInfo = SCAN_TIERS[tier]
 
     const paid = paymentHeaderFromMeta(req.params._meta)
     if (paid.error) return { content: [{ type: 'text', text: paid.error }], isError: true }
 
     const { status, json, headers } = await callApi(
-      '/api/bug-intel', 'POST', { repo: repo_url, protocolType: protocol_type },
+      tierInfo.path, 'POST', { repo: repo_url, protocolType: protocol_type },
       paid.header ? { 'PAYMENT-SIGNATURE': paid.header } : {},
     )
 
@@ -250,6 +366,7 @@ server.setRequestHandler(CallToolRequestSchema, async (req) => {
           type: 'text',
           text: [
             `Scan submitted. Job ID: ${json.jobId}`,
+            `Tier: ${tier} (${tierInfo.price})`,
             `Status: ${json.status ?? 'queued'}`,
             '',
             `Poll for results: get_scan_report({ job_id: "${json.jobId}" })`,
@@ -327,7 +444,7 @@ server.setRequestHandler(CallToolRequestSchema, async (req) => {
       lines.push(`${p.pattern.padEnd(24)} ${pct}% accepted (${p.total_cases} cases)`)
       if (p.example) lines.push(`  Example: ${p.example}`)
     }
-    lines.push('', 'Run scan_contract to check your contracts against these patterns.')
+    lines.push('', 'Run precheck_contract first (free), then scan_contract to check your contracts against these patterns.')
 
     return { content: [{ type: 'text', text: lines.join('\n') }] }
   }
