@@ -1,0 +1,38 @@
+name: Tests
+
+# Runs the tests of the MCP server (npm test: smoke test, x402 challenge and transport tests, mutation tests)
+# and the tests of the published pipeline and bench scripts, on every push to main and every pull request.
+# Until now npm test only ran inside the manual npm-publish workflow, and the pipeline tests ran nowhere in CI.
+# recount.yml only starts when results/, tools/, bench/, .github/ or .gitattributes change, so a change to
+# index.mjs, test/, pipeline/ or package.json did not run any test before it was merged.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: ['20', '22', '24']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ matrix.node-version }}
+      - name: Install exactly what the lockfile says, without running install scripts
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: MCP server tests (smoke, x402 challenge, x402 transport, mutations)
+        run: npm test
+      - name: Pipeline tests (v2, v2.1, ops)
+        run: node --test pipeline/v2/*.test.mjs pipeline/v2.1/*.test.mjs pipeline/ops/*.test.mjs
+      - name: Bench tests (judges and judge selection)
+        run: node --test bench/*.test.mjs
