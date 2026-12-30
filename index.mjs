@@ -5,7 +5,7 @@
  * Tools:
  *   scan_contract(repo_url, protocol_type?)  → submit for analysis, returns job_id
  *   get_scan_report(job_id)                  → poll status + get report URL
- *   list_vulnerability_patterns(protocol?)   → show historical patterns from 27K findings
+ *   list_vulnerability_patterns(protocol?)   → show historical patterns from 9,200 exact-reconciled findings
  *
  * Payment: $5 USDC on Base (eip155:8453) via x402, over the x402 MCP transport.
  * scan_contract without a payment returns an error result with the payment requirements; the client
