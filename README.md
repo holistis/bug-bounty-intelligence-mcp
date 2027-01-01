@@ -6,6 +6,10 @@ AI-powered smart contract security analysis for AI agents and developers.
 
 [![Bug Bounty Intelligence MCP connector](https://glama.ai/mcp/connectors/nl.tokenizen.x402/bug-bounty-intelligence-mcp/badges/score.svg)](https://glama.ai/mcp/connectors/nl.tokenizen.x402/bug-bounty-intelligence-mcp)
 
+## What ships, and what is evidence
+
+The npm package contains index.mjs, its documentation and one data file. The bench, pipeline and results folders are not part of the package. They hold our measurements and the code behind them, kept so anyone can check the numbers.
+
 ## Verify us in two minutes
 
 You need Node 22 or newer (what our recount workflow uses) and nothing else.
